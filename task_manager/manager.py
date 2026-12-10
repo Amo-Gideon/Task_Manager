@@ -1,4 +1,5 @@
-from task import Task
+from .task import Task
+from .storage import save_tasks, load_tasks
 import logging
 logging.basicConfig(
     filename ="app.log",
@@ -28,3 +29,14 @@ class TaskManager:
     
     def get_completed_tasks(self) -> list[Task]:
         return [task for task in self.tasks if task.completed]
+    
+
+    def save(self, filename: str) -> None:
+        save_tasks(self.tasks, filename)
+    
+
+
+    def load(self, filename: str)-> None:
+        self.tasks = load_tasks(filename)
+        
+

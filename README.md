@@ -1,13 +1,16 @@
 # Task Manager
 
-A simple command-line task management application built with Python. This project demonstrates object-oriented programming, modular code organization, logging, automated testing, and Git version control.
+A simple task management application built with Python. This project demonstrates object-oriented programming, modular code organization, JSON persistence, logging, automated testing, and Git version control.
 
 ## Features
 
 - Create and manage tasks.
-- Assign unique task IDs.
+- Assign task IDs.
 - Mark tasks as completed.
 - Retrieve completed tasks.
+- Save and load tasks using JSON.
+- Validate loaded task data.
+- Handle missing files and invalid JSON.
 - Log application events.
 - Automated tests using pytest.
 
@@ -15,12 +18,20 @@ A simple command-line task management application built with Python. This projec
 
 ```text
 Task_Manager/
-├── manager.py
-├── task.py
+│
+├── task_manager/
+│   ├── __init__.py
+│   ├── task.py
+│   ├── manager.py
+│   └── storage.py
+│
 ├── tests/
-│   └── test_manager.py
+│   ├── test_manager.py
+│   └── test_storage.py
+│
 ├── .gitignore
-└── README.md
+├── README.md
+└── requirements.txt
 ```
 
 ## Requirements
@@ -37,27 +48,27 @@ git clone https://github.com/Amo-Gideon/Task_Manager.git
 cd Task_Manager
 ```
 
-Create and activate a virtual environment:
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-On Windows:
+Activate it on Windows:
 
 ```bash
 .venv\Scripts\activate
 ```
 
-Install the testing dependency:
+Install dependencies:
 
 ```bash
-pip install pytest
+pip install -r requirements.txt
 ```
 
 ## Running Tests
 
-Run:
+Run the complete test suite:
 
 ```bash
 python -m pytest -v
@@ -69,18 +80,24 @@ python -m pytest -v
 - Object-oriented programming
 - Dataclasses
 - Type hints
+- Python packages and relative imports
 - List comprehensions
+- JSON serialization and deserialization
+- File handling and persistence
+- Exception handling
+- Data validation
 - Logging
+- Separation of concerns
 - Automated testing with pytest
-- Git branching and merging
+- Git branching, merging and version control
 
 ## Future Improvements
 
-- Persistent task storage using JSON.
+- SQLite database integration.
 - Task deletion and editing.
 - Command-line interface.
-- Better input validation.
-- Database integration.
+- Stronger task input validation.
+- REST API using FastAPI.
 
 ## Author
 
