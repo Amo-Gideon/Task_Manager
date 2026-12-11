@@ -1,9 +1,11 @@
 import sqlite3
+from task_manager.config import DATABASE_PATH
 
 def get_connection():
-    connection = sqlite3.connect("task_manager.db")
+    connection = sqlite3.connect(DATABASE_PATH)
     return connection
 
+    
 def create_table():
     connection = get_connection()
 
