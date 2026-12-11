@@ -1,42 +1,53 @@
 from .task import Task
-from .storage import save_tasks, load_tasks
-import logging
-logging.basicConfig(
-    filename ="app.log",
-    level=logging.INFO,
-    format = "%(levelname)s - %(message)s"
+from database import (
+    add_task as db_add_task,
+    get_tasks as db_get_tasks,
+    update_task as db_update_task,
+    delete_task as db_delete_task
 )
+import logging
+
+logging.basicConfig(
+    filename="app.log",
+    level=logging.INFO,
+    format="%(levelname)s - %(message)s"
+)
+
 
 class TaskManager:
 
-    def __init__(self):
-        self.tasks: list[Task] = []
+    def add_task(self, name: str) -> int:
+        task_id = db_add_task(name)
+        logging.info(f"Task created: ID={task_id}, Name={name}")
+        return task_id
 
-    def add_task(self, name: str) -> None:
-        task_id = len(self.tasks) + 1
-        task = Task(task_id, name)
-        self.tasks.append(task)
-        logging.info(f"Task created: {task.name}")
+    def update_task(self, task_id: int, completed: bool) -> bool:
+        check = db_update_task(task_id, completed)
 
-    def complete_task(self, task_id: int) -> bool:
-        for task in self.tasks:
-            if task.task_id == task_id:
-                task.mark_completed()
-                return True
+        if check:
+            logging.info(f"Task {task_id} successfully updated")
+        else:
+            logging.error(f"Task {task_id} not found")
 
-        logging.error(f"Task {task_id} not found")
-        return False
-    
-    def get_completed_tasks(self) -> list[Task]:
-        return [task for task in self.tasks if task.completed]
-    
+        return check
 
-    def save(self, filename: str) -> None:
-        save_tasks(self.tasks, filename)
-    
+    def get_tasks(self) -> list[Task]:
+        rows = db_get_tasks()
 
+        tasks = []
+        for row in rows:
+            task_id, name, completed = row
+            task = Task(task_id, name, bool(completed))
+            tasks.append(task)
 
-    def load(self, filename: str)-> None:
-        self.tasks = load_tasks(filename)
-        
+        return tasks
 
+    def delete_task(self, task_id: int) -> bool:
+        check = db_delete_task(task_id)
+
+        if check:
+            logging.info(f"Task {task_id} successfully deleted")
+        else:
+            logging.error(f"Task {task_id} not found")
+
+        return check
