@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_PATH: /data/task_manager.db
+    volumes:
+      - task-manager-data:/data
+
+volumes:
+  task-manager-data:
+    external: true
