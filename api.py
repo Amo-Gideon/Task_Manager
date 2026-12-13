@@ -1,8 +1,8 @@
 from fastapi import FastAPI, status, HTTPException
 from task_manager.manager import TaskManager
-from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
-from database import initialize_database
+from task_manager.database import initialize_database
+from task_manager.schemas import TaskCreate, TaskUpdate
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -10,12 +10,6 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(lifespan=lifespan)
-
-class TaskCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-
-class TaskUpdate(BaseModel):
-    completed: bool
 
 @app.get("/")
 def home():
@@ -37,30 +31,37 @@ def get_tasks(completed: bool | None = None):
         {
             "task_id": task.task_id,
             "name": task.name,
-            "completed": task.completed
+            "completed": task.completed,
+            "description": task.description
         }
         for task in tasks
     ]
-
 
 @app.post("/tasks", status_code = status.HTTP_201_CREATED)
 def create_task(task: TaskCreate):
     manager = TaskManager()
 
-    task_id = manager.add_task(task.name)
+    task_id = manager.add_task(task.name, task.description)
 
     return {
         "message": "Task created successfully",
         "task_id": task_id,
-        "name": task.name
+        "name": task.name,
+        "description": task.description
     }
 
-@app.put("/tasks/{task_id}")
+@app.patch("/tasks/{task_id}")
 def update_task(task_id: int, update: TaskUpdate):
     manager = TaskManager()
 
-    check = manager.update_task(task_id, update.completed)
+    updates = update.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(
+            status_code=400,
+            detail="No fields provided for update"
+        )
 
+    check = manager.update_task(task_id, **updates)
     if not check:
         raise HTTPException(
             status_code=404,
@@ -74,7 +75,8 @@ def update_task(task_id: int, update: TaskUpdate):
         "message": "Task updated successfully",
         "task_id": task.task_id,
         "name": task.name,
-        "completed": task.completed
+        "completed": task.completed,
+        "description": task.description
     }
 
 @app.delete("/tasks/{task_id}")

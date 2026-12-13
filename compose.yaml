@@ -2,9 +2,10 @@ services:
   app:
     build: .
     ports:
-      - "8000:8000"
+      - "8000:9000"
     environment:
-      DATABASE_PATH: /data/task_manager.db
+      DATABASE_URL: ${DATABASE_URL}
+      APP_PORT: 9000
     volumes:
       - task-manager-data:/data
 
