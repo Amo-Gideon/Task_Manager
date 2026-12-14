@@ -1,8 +1,12 @@
-from fastapi import FastAPI, status, HTTPException
+from fastapi import FastAPI, status, HTTPException, Depends
 from task_manager.manager import TaskManager
 from contextlib import asynccontextmanager
-from task_manager.database import initialize_database
-from task_manager.schemas import TaskCreate, TaskUpdate
+from task_manager.database import initialize_database, create_user, get_user_by_email
+from task_manager.schemas import TaskCreate, TaskUpdate, UserCreate, UserLogin
+from task_manager.security import hash_password, verify_password
+from sqlalchemy.exc import IntegrityError
+from task_manager.tokens import create_access_token
+from task_manager.dependencies import get_current_user
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -15,11 +19,55 @@ app = FastAPI(lifespan=lifespan)
 def home():
     return {"message": "Welcome to my first API"}
 
+@app.post("/auth/register", status_code=status.HTTP_201_CREATED)
+def register_user(user: UserCreate):
+    password_hash = hash_password(user.password)
+
+    try:
+        user_id = create_user(user.email, password_hash)
+
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists"
+        )
+
+    return {
+        "message": "User registered successfully",
+        "user_id": user_id,
+        "email": user.email
+    }
+
+@app.post("/auth/login")
+def login_user(user: UserLogin):
+    existing_user = get_user_by_email(user.email)
+
+    if existing_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+
+    if not verify_password(existing_user.password_hash, user.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+
+    access_token = create_access_token(existing_user.user_id)
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
 
 @app.get("/tasks")
-def get_tasks(completed: bool | None = None):
+def get_tasks(
+    completed: bool | None = None,
+    current_user: int = Depends(get_current_user)
+):
     manager = TaskManager()
-    tasks = manager.get_tasks()
+    tasks = manager.get_tasks(current_user)
 
     if completed is not None:
         tasks =[
@@ -38,10 +86,17 @@ def get_tasks(completed: bool | None = None):
     ]
 
 @app.post("/tasks", status_code = status.HTTP_201_CREATED)
-def create_task(task: TaskCreate):
+def create_task(
+    task: TaskCreate,
+    current_user: int = Depends(get_current_user)
+):
     manager = TaskManager()
 
-    task_id = manager.add_task(task.name, task.description)
+    task_id = manager.add_task(
+        current_user,
+        task.name,
+        task.description
+    )
 
     return {
         "message": "Task created successfully",
@@ -51,7 +106,11 @@ def create_task(task: TaskCreate):
     }
 
 @app.patch("/tasks/{task_id}")
-def update_task(task_id: int, update: TaskUpdate):
+def update_task(
+    task_id: int,
+    update: TaskUpdate,
+    current_user: int = Depends(get_current_user)
+):
     manager = TaskManager()
 
     updates = update.model_dump(exclude_unset=True)
@@ -61,14 +120,14 @@ def update_task(task_id: int, update: TaskUpdate):
             detail="No fields provided for update"
         )
 
-    check = manager.update_task(task_id, **updates)
+    check = manager.update_task(current_user, task_id, **updates)
     if not check:
         raise HTTPException(
             status_code=404,
             detail="Task not found"
         )
 
-    tasks = manager.get_tasks()
+    tasks = manager.get_tasks(current_user)
     task = next(task for task in tasks if task.task_id == task_id)
 
     return {
@@ -80,10 +139,13 @@ def update_task(task_id: int, update: TaskUpdate):
     }
 
 @app.delete("/tasks/{task_id}")
-def delete_task(task_id: int):
+def delete_task(
+    task_id: int,
+    current_user: int = Depends(get_current_user)
+):
     manager = TaskManager()
 
-    check = manager.delete_task(task_id)
+    check = manager.delete_task(current_user, task_id)
 
     if not check:
         raise HTTPException(

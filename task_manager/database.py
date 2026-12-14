@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from .base import Base
-from .models import TaskModel
+from .models import TaskModel, UserModel
 from .config import DATABASE_URL
 
 
@@ -27,13 +27,19 @@ def initialize_database():
 
     Base.metadata.create_all(bind=engine)
 
-def add_task(name: str, description:str | None = None) -> int:
+def add_task(
+    user_id: int,
+    name: str,
+    description: str | None = None
+) -> int:
+
     db = SessionLocal()
 
     task = TaskModel(
+        user_id=user_id,
         name=name,
         completed=False,
-        description = description
+        description=description
     )
 
     try:
@@ -44,23 +50,28 @@ def add_task(name: str, description:str | None = None) -> int:
     finally:
         db.close()
 
-def get_tasks():
+def get_tasks(user_id: int):
     db = SessionLocal()
 
     try:
-        tasks = db.query(TaskModel).all()
+        tasks = db.query(TaskModel).filter(
+            TaskModel.user_id == user_id
+        ).all()
         return tasks
     finally:
         db.close()
 
 
-def update_task(task_id: int, **updates) -> bool:
+def update_task(user_id: int, task_id: int, **updates) -> bool:
     db = SessionLocal()
 
     try:
         task = (
             db.query(TaskModel)
-            .filter(TaskModel.task_id == task_id)
+            .filter(
+                TaskModel.task_id == task_id,
+                TaskModel.user_id == user_id
+            )
             .first()
         )
 
@@ -89,17 +100,74 @@ def update_task(task_id: int, **updates) -> bool:
         db.close()
 
 
-def delete_task(task_id: int) -> bool:
+def delete_task(user_id: int, task_id: int) -> bool:
     db = SessionLocal()
 
     try:
-        task = db.query(TaskModel).filter(TaskModel.task_id == task_id).first()
+        task = (
+            db.query(TaskModel)
+            .filter(
+                TaskModel.task_id == task_id,
+                TaskModel.user_id == user_id
+            )
+            .first()
+        )
 
         if task is None:
             return False
         db.delete(task)
         db.commit()
         return True
+
+    finally:
+        db.close()
+
+
+def create_user(email: str, password_hash: str) -> int:
+    db = SessionLocal()
+
+    try:
+        user = UserModel(
+            email=email,
+            password_hash=password_hash
+        )
+
+        db.add(user)
+        db.commit()
+
+        return user.user_id
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+def get_user_by_email(email: str):
+    db = SessionLocal()
+
+    try:
+        user = db.query(UserModel).filter(
+            UserModel.email == email
+        ).first()
+
+        return user
+
+    finally:
+        db.close()
+
+
+def get_user_by_id(user_id: int):
+    db = SessionLocal()
+
+    try:
+        user = db.query(UserModel).filter(
+            UserModel.user_id == user_id
+        ).first()
+
+        return user
 
     finally:
         db.close()

@@ -14,13 +14,18 @@ logging.basicConfig(
 )
 
 class TaskManager:
-    def add_task(self, name: str, description: str | None = None) -> int:
-        task_id = db_add_task(name, description)
+    def add_task(
+        self,
+        user_id: int,
+        name: str,
+        description: str | None = None
+    ) -> int:
+        task_id = db_add_task(user_id, name, description)
         logging.info(f"Task created: ID={task_id}, Name={name}")
         return task_id
 
-    def update_task(self, task_id: int, **updates) -> bool:
-        check = db_update_task(task_id, **updates)
+    def update_task(self, user_id: int, task_id: int, **updates) -> bool:
+        check = db_update_task(user_id, task_id, **updates)
 
         if check:
             logging.info(f"Task {task_id} successfully updated")
@@ -29,8 +34,8 @@ class TaskManager:
 
         return check
 
-    def get_tasks(self) -> list[Task]:
-        rows = db_get_tasks()
+    def get_tasks(self, user_id: int) -> list[Task]:
+        rows = db_get_tasks(user_id)
 
         tasks = []
         for row in rows:
@@ -38,8 +43,8 @@ class TaskManager:
             tasks.append(task)
         return tasks
 
-    def delete_task(self, task_id: int) -> bool:
-        check = db_delete_task(task_id)
+    def delete_task(self, user_id: int, task_id: int) -> bool:
+        check = db_delete_task(user_id, task_id)
 
         if check:
             logging.info(f"Task {task_id} successfully deleted")
