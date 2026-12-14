@@ -1,19 +1,13 @@
 from fastapi import FastAPI, status, HTTPException, Depends
 from task_manager.manager import TaskManager
-from contextlib import asynccontextmanager
-from task_manager.database import initialize_database, create_user, get_user_by_email
+from task_manager.database import create_user, get_user_by_email
 from task_manager.schemas import TaskCreate, TaskUpdate, UserCreate, UserLogin
 from task_manager.security import hash_password, verify_password
 from sqlalchemy.exc import IntegrityError
 from task_manager.tokens import create_access_token
 from task_manager.dependencies import get_current_user
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    initialize_database()
-    yield
-
-app = FastAPI(lifespan=lifespan)
+app = FastAPI()
 
 @app.get("/")
 def home():

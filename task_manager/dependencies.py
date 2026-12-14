@@ -7,7 +7,8 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
-):
+) -> int:
+
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -28,6 +29,10 @@ def get_current_user(
 
     try:
         user_id = int(user_id)
+
+        if user_id <= 0:
+            raise ValueError
+
     except (TypeError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -40,7 +45,8 @@ def get_current_user(
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User no longer exists"
+            detail="User no longer exists",
+            headers={"WWW-Authenticate": "Bearer"}
         )
 
     return user_id

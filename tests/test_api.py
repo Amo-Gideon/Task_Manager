@@ -27,13 +27,7 @@ def client(tmp_path, monkeypatch):
     )
 
     monkeypatch.setattr(database, "SessionLocal", TestingSessionLocal)
-
-    monkeypatch.setattr(
-        api,
-        "initialize_database",
-        lambda: Base.metadata.create_all(bind=test_engine)
-    )
-
+    Base.metadata.create_all(bind=test_engine)
     with TestClient(api.app) as test_client:
         yield test_client
 
