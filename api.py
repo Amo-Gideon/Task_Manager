@@ -6,8 +6,20 @@ from task_manager.security import hash_password, verify_password
 from sqlalchemy.exc import IntegrityError
 from task_manager.tokens import create_access_token
 from task_manager.dependencies import get_current_user
+from fastapi.middleware.cors import CORSMiddleware
+import time
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/")
 def home():
@@ -58,23 +70,25 @@ def login_user(user: UserLogin):
 @app.get("/tasks")
 def get_tasks(
     completed: bool | None = None,
-    current_user: int = Depends(get_current_user)
+    current_user: int = Depends(get_current_user),
 ):
+    start = time.perf_counter()
+
     manager = TaskManager()
     tasks = manager.get_tasks(current_user)
 
+    elapsed = time.perf_counter() - start
+    print(f"Task database retrieval: {elapsed:.3f} seconds")
+
     if completed is not None:
-        tasks =[
-            task for task in tasks
-            if task.completed == completed
-        ]
+        tasks = [task for task in tasks if task.completed == completed]
 
     return [
         {
             "task_id": task.task_id,
             "name": task.name,
             "completed": task.completed,
-            "description": task.description
+            "description": task.description,
         }
         for task in tasks
     ]
@@ -137,9 +151,12 @@ def delete_task(
     task_id: int,
     current_user: int = Depends(get_current_user)
 ):
-    manager = TaskManager()
+    print(f"DELETE DEBUG: task_id={task_id}, user_id={current_user}")
 
+    manager = TaskManager()
     check = manager.delete_task(current_user, task_id)
+
+    print(f"DELETE DEBUG: result={check}")
 
     if not check:
         raise HTTPException(
