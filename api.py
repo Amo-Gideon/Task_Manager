@@ -122,6 +122,8 @@ def update_task(
     manager = TaskManager()
 
     updates = update.model_dump(exclude_unset=True)
+    print("DEBUG UPDATE:", update)
+    print("DEBUG UPDATES:", updates)
     if not updates:
         raise HTTPException(
             status_code=400,
