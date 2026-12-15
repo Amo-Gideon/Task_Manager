@@ -97,8 +97,24 @@ def test_update_task_rejects_invalid_field(manager):
         db_update_task(
             manager.test_user_id,
             task_id,
-            name="Changed name"
+            unsupported_field="Changed name"
         )
+
+
+def test_update_task_name(manager):
+    task_id = manager.add_task(
+        manager.test_user_id,
+        "Build Agent Harness"
+    )
+
+    result = manager.update_task(
+        manager.test_user_id,
+        task_id,
+        name="Build production task editor"
+    )
+
+    assert result is True
+    assert manager.get_tasks(manager.test_user_id)[0].name == "Build production task editor"
 
 def test_clear_task_description(manager):
     task_id = manager.add_task(

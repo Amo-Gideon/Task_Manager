@@ -125,6 +125,26 @@ def test_update_task(authenticated_client):
     assert data["completed"] is True
 
 
+def test_update_task_name(authenticated_client):
+    create_response = authenticated_client.post(
+        "/tasks",
+        json={"name": "Original task name"},
+    )
+    task_id = create_response.json()["task_id"]
+
+    response = authenticated_client.patch(
+        f"/tasks/{task_id}",
+        json={"name": "Renamed task"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Renamed task"
+
+    tasks_response = authenticated_client.get("/tasks")
+    assert tasks_response.status_code == 200
+    assert tasks_response.json()[0]["name"] == "Renamed task"
+
+
 def test_delete_task(authenticated_client):
     create_response = authenticated_client.post(
         "/tasks",
@@ -481,7 +501,7 @@ def test_user_cannot_access_another_users_task(authenticated_client):
     # User B should not update User A's task
     update_response = client.patch(
         f"/tasks/{task_id}",
-        json={"description": "Unauthorized modification"}
+        json={"name": "Unauthorized modification"}
     )
 
     assert update_response.status_code == 404

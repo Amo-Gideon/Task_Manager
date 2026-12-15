@@ -120,10 +120,7 @@ def update_task(
     current_user: int = Depends(get_current_user)
 ):
     manager = TaskManager()
-
     updates = update.model_dump(exclude_unset=True)
-    print("DEBUG UPDATE:", update)
-    print("DEBUG UPDATES:", updates)
     if not updates:
         raise HTTPException(
             status_code=400,
@@ -153,12 +150,8 @@ def delete_task(
     task_id: int,
     current_user: int = Depends(get_current_user)
 ):
-    print(f"DELETE DEBUG: task_id={task_id}, user_id={current_user}")
-
     manager = TaskManager()
     check = manager.delete_task(current_user, task_id)
-
-    print(f"DELETE DEBUG: result={check}")
 
     if not check:
         raise HTTPException(
